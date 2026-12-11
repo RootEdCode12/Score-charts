@@ -173,6 +173,7 @@ const THEMES={
 const SEC_THEME={"Intellectual Functioning":"blue","Language Functioning":"blue","Academic Functioning":"teal","Executive/Attention Functioning":"green","Adaptive Functioning":"gold","Visuospatial Functioning":"gold","Memory Functioning":"purple","Sensorimotor Functioning":"gray","Psychological Functioning":"red"};
 function hexToRgb(h){h=h.replace("#","");return [0,2,4].map(i=>parseInt(h.substr(i,2),16));}
 function mix(a,b,t){const A=hexToRgb(a),B=hexToRgb(b);return "#"+A.map((v,i)=>Math.round(v+(B[i]-v)*t).toString(16).padStart(2,"0")).join("");}
+function lum(hex){ const m=String(hex).match(/[0-9a-f]{2}/gi); if(!m||m.length<3) return 0; const [r,g,b]=m.slice(0,3).map(x=>parseInt(x,16)/255); return 0.2126*r+0.7152*g+0.0722*b; }
 function ramp(theme,n){ // light -> dark shades for bands
   const out=[]; for(let i=0;i<n;i++){ const t=n===1?1:i/(n-1); out.push(t<.5?mix("#ffffff",theme.mid,0.28+t*1.3):mix(theme.mid,theme.dark,(t-.5)*1.6)); } return out;
 }
@@ -472,7 +473,14 @@ function chartSVG(T){
       g+=`<clipPath id="${cid}"><rect x="${start}" y="${by}" width="${stop-start}" height="${bh}" rx="${bh/2.6}"/></clipPath><g clip-path="url(#${cid})">`;
       for(let i=0;i<=k;i++){ const a=xB+bw*i, b=xB+bw*(i+1); g+=`<rect x="${a}" y="${by}" width="${b-a+0.5}" height="${bh}" fill="${shades[i]}"/>`; }
       g+=`</g>`;
-      if(showVal){ const inside=stop-start>48; g+=`<text x="${inside?stop-8:stop+6}" y="${ly+4.5}" text-anchor="${inside?"end":"start"}" font-size="${multi?11.5:12.5}" font-weight="700" fill="#ffffff" stroke="#1f2a37" stroke-opacity="${inside?0.45:0.9}" stroke-width="${inside?2.2:3}" stroke-linejoin="round" paint-order="stroke">${esc(val)}</text>`; }
+      if(showVal){
+        const fs=multi?11.5:12.5, light=true;
+        if(light){ // faint band: white number on a dark pill so it stays readable
+          const tw_=tw(String(val),fs,true)+10, ph=Math.min(bh+2,multi?16:19), px=Math.max(start,stop-tw_);
+          g+=`<rect x="${px}" y="${ly-ph/2}" width="${tw_}" height="${ph}" rx="${ph/2}" fill="${th.dark}"/>`;
+          g+=`<text x="${px+tw_/2}" y="${ly+fs*0.36}" text-anchor="middle" font-size="${fs}" font-weight="700" fill="#ffffff">${esc(val)}</text>`;
+        } else { const inside=stop-start>48; g+=`<text x="${inside?stop-8:stop+6}" y="${ly+4.5}" text-anchor="${inside?"end":"start"}" font-size="${fs}" font-weight="700" fill="#ffffff" stroke="#1f2a37" stroke-opacity="${inside?0.45:0.9}" stroke-width="${inside?2.2:3}" stroke-linejoin="round" paint-order="stroke">${esc(val)}</text>`; }
+      }
     });
     rowsSvg.push(g); ry+=h;
   });
